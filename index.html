@@ -1,0 +1,2491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>屑屑纸篓</title>
+<script src="vendor/react.development.js"></script>
+<script src="vendor/react-dom.development.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  min-height:100vh;
+  background:
+    radial-gradient(rgba(28,28,30,0.055) 0.7px,transparent 0.9px),
+    #efe4d6;
+  background-size:14px 14px,100% 100%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:"PingFang SC","HarmonyOS Sans",-apple-system,sans-serif;
+  padding:44px 20px;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  opacity:0.42;
+  background:
+    repeating-linear-gradient(0deg,rgba(90,70,45,0.026) 0 1px,transparent 1px 7px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,0.12) 0 1px,transparent 1px 9px);
+  mix-blend-mode:multiply;
+}
+
+/* ── character animations ── */
+@keyframes breathe{
+  0%,100%{transform:scaleY(1) scaleX(1)}
+  50%{transform:scaleY(1.028) scaleX(0.978)}
+}
+@keyframes hop{
+  0%{transform:translateY(0) scaleY(1) scaleX(1)}
+  25%{transform:translateY(-20px) scaleY(1.06) scaleX(0.94)}
+  55%{transform:translateY(-8px) scaleY(1.02) scaleX(0.98)}
+  75%{transform:translateY(-2px)}
+  100%{transform:translateY(0) scaleY(1) scaleX(1)}
+}
+@keyframes eatPuff{
+  0%{transform:scaleY(1) scaleX(1) translateY(0)}
+  30%{transform:scaleY(1.14) scaleX(0.9) translateY(-8px)}
+  55%{transform:scaleY(0.92) scaleX(1.08) translateY(4px)}
+  75%{transform:scaleY(1.05) scaleX(0.97) translateY(-3px)}
+  100%{transform:scaleY(1) scaleX(1) translateY(0)}
+}
+@keyframes shake{
+  0%,100%{transform:rotate(0deg)}
+  20%{transform:rotate(-6deg)}
+  40%{transform:rotate(6deg)}
+  60%{transform:rotate(-4deg)}
+  80%{transform:rotate(4deg)}
+}
+@keyframes paperFly{
+  0%{transform:translateY(0) rotate(0deg) scale(1);opacity:1}
+  35%{transform:translateY(-55px) rotate(220deg) scale(0.75);opacity:1}
+  70%{transform:translateY(-130px) rotate(490deg) scale(0.25);opacity:0.6}
+  100%{transform:translateY(-175px) rotate(680deg) scale(0);opacity:0}
+}
+@keyframes starPop{
+  0%{transform:scale(0) rotate(0deg);opacity:1}
+  55%{transform:scale(1.3) rotate(160deg);opacity:1}
+  100%{transform:scale(0.2) rotate(340deg);opacity:0}
+}
+@keyframes starPopB{
+  0%{transform:scale(0) rotate(0deg);opacity:1}
+  55%{transform:scale(1.1) rotate(-150deg);opacity:1}
+  100%{transform:scale(0.2) rotate(-320deg);opacity:0}
+}
+@keyframes confettiUp{
+  0%{transform:translateY(0) translateX(0) rotate(0deg);opacity:1}
+  100%{transform:translateY(-72px) translateX(var(--cx,0px)) rotate(var(--cr,360deg));opacity:0}
+}
+@keyframes floatUp{0%{transform:translateY(10px);opacity:0}100%{transform:translateY(0);opacity:1}}
+/* ── splash intro animations ── */
+@keyframes iPopIn{
+  0%  {transform:scale(0.5) translateY(40px);opacity:0}
+  60% {transform:scale(1.12) translateY(-8px);opacity:1}
+  80% {transform:scale(0.94) translateY(2px)}
+  100%{transform:scale(1) translateY(0);opacity:1}
+}
+@keyframes iBreathe{
+  0%,100%{transform:scale(1) translateY(0)}
+  40%    {transform:scale(1.04) translateY(-4px)}
+  70%    {transform:scale(0.97) translateY(2px)}
+}
+@keyframes iSnap{
+  0%  {transform:scale(1) rotate(0deg)}
+  12% {transform:scale(1.22) rotate(4deg)}
+  25% {transform:scale(0.88) rotate(-3deg)}
+  40% {transform:scale(1.06) rotate(1deg)}
+  100%{transform:scale(1) rotate(0deg)}
+}
+@keyframes iPoint{
+  0%  {transform:scale(1) translateX(0) rotate(0deg)}
+  20% {transform:scale(1.1) translateX(6px) rotate(2deg)}
+  40% {transform:scale(1.05) translateX(8px) rotate(1deg)}
+  70% {transform:scale(1.02) translateX(5px) rotate(0.5deg)}
+  100%{transform:scale(1) translateX(0) rotate(0deg)}
+}
+@keyframes iDance{
+  0%  {transform:rotate(-10deg) translateY(0)   scaleX(1)}
+  20% {transform:rotate(10deg)  translateY(-12px) scaleX(0.92)}
+  40% {transform:rotate(-8deg)  translateY(2px)  scaleX(1.06)}
+  60% {transform:rotate(9deg)   translateY(-8px) scaleX(0.94)}
+  80% {transform:rotate(-7deg)  translateY(0)    scaleX(1.03)}
+  100%{transform:rotate(-10deg) translateY(0)   scaleX(1)}
+}
+@keyframes iBow{
+  0%  {transform:scaleY(1)    translateY(0)  rotate(0deg)}
+  35% {transform:scaleY(0.78) translateY(12px) rotate(8deg)}
+  55% {transform:scaleY(0.80) translateY(11px) rotate(6deg)}
+  80% {transform:scaleY(1.04) translateY(-4px) rotate(-1deg)}
+  100%{transform:scaleY(1)    translateY(0)  rotate(0deg)}
+}
+@keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
+.no-scrollbar{scrollbar-width:none;-ms-overflow-style:none}
+.no-scrollbar::-webkit-scrollbar{display:none;width:0;height:0}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+window.addEventListener('error', function(e){
+  var root=document.getElementById('root');
+  if(root){
+    root.innerHTML='<pre style="max-width:720px;white-space:pre-wrap;background:#fff;padding:18px;border:1px solid #ddd;border-radius:12px;color:#b00020;font:14px/1.5 ui-monospace,Menlo,monospace;">'+
+      '页面运行错误：\\n'+e.message+'\\n'+(e.filename||'')+':'+(e.lineno||'')+':'+(e.colno||'')+'</pre>';
+  }
+});
+window.addEventListener('unhandledrejection', function(e){
+  var root=document.getElementById('root');
+  if(root){
+    root.innerHTML='<pre style="max-width:720px;white-space:pre-wrap;background:#fff;padding:18px;border:1px solid #ddd;border-radius:12px;color:#b00020;font:14px/1.5 ui-monospace,Menlo,monospace;">页面异步错误：\\n'+
+      (e.reason&&e.reason.stack?e.reason.stack:e.reason)+'</pre>';
+  }
+});
+// ── SOUND ENGINE (Disney-style Web Audio) ──────────────────────────────────
+const SFX = (() => {
+  let ctx = null;
+  const MASTER = 0.38;
+  const C = () => {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  };
+  const osc = (type, freq, gainVal, duration, freqEnd, startDelay = 0) => {
+    try {
+      const c = C(),
+        o = c.createOscillator(),
+        g = c.createGain();
+      o.connect(g);
+      g.connect(c.destination);
+      o.type = type;
+      const t = c.currentTime + startDelay;
+      o.frequency.setValueAtTime(freq, t);
+      if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t + duration);
+      g.gain.setValueAtTime(gainVal * MASTER, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+      o.start(t);
+      o.stop(t + duration);
+    } catch (e) {}
+  };
+  const noise = (gainVal, duration, freqStart, freqEnd, startDelay = 0) => {
+    try {
+      const c = C(),
+        sz = Math.floor(c.sampleRate * duration);
+      const buf = c.createBuffer(1, sz, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < sz; i++) d[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(),
+        flt = c.createBiquadFilter(),
+        g = c.createGain();
+      src.buffer = buf;
+      flt.type = 'bandpass';
+      flt.Q.value = 1.8;
+      src.connect(flt);
+      flt.connect(g);
+      g.connect(c.destination);
+      const t = c.currentTime + startDelay;
+      flt.frequency.setValueAtTime(freqStart, t);
+      flt.frequency.exponentialRampToValueAtTime(freqEnd, t + duration);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(gainVal * MASTER, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+      src.start(t);
+      src.stop(t + duration);
+    } catch (e) {}
+  };
+  return {
+    // 弹跳感 — 点击屑屑
+    boing: () => {
+      osc('triangle', 520, 0.16, 0.16, 660);
+      osc('sine', 760, 0.05, 0.12, 680, 0.035);
+    },
+    // 纸飞出去 — 丢掉按钮
+    whoosh: () => {
+      noise(0.12, 0.22, 900, 2600);
+      osc('triangle', 420, 0.06, 0.16, 560, 0.03);
+    },
+    // 开盖脆响
+    pop: () => {
+      osc('triangle', 620, 0.16, 0.10, 460);
+    },
+    // 嘴巴张开等待
+    ready: () => {
+      osc('sine', 480, 0.08, 0.16, 560);
+    },
+    // 吞下去 — 满足咕噜
+    gulp: () => {
+      osc('triangle', 260, 0.12, 0.18, 180);
+      osc('sine', 130, 0.05, 0.16, 110);
+    },
+    // 身体膨胀 — 果冻感
+    bloop: () => {
+      osc('triangle', 320, 0.12, 0.20, 460);
+      osc('sine', 620, 0.04, 0.16, 700, 0.04);
+    },
+    // 颤抖
+    rattle: () => {
+      [0, 0.06, 0.12].forEach(d => noise(0.08, 0.045, 900, 1500, d));
+    },
+    // 迪士尼魔法完成音 C-E-G-C↑
+    chime: () => {
+      [[523, 0], [659, 0.13], [784, 0.26], [1047, 0.42]].forEach(([f, d]) => {
+        osc('triangle', f, 0.11, 0.36, f * 0.98, d);
+        osc('sine', f * 2, 0.025, 0.24, f * 1.96, d);
+      });
+    },
+    // 星星闪烁 — 彩纸
+    sparkle: () => {
+      for (let i = 0; i < 6; i++) {
+        const f = 1400 + Math.random() * 2200;
+        osc('sine', f, 0.055, 0.10, f * 0.7, i * 0.055);
+      }
+    },
+    // ── INTRO DISNEY SOUNDS ──────────────────────────────────────────────────
+    // 轻轻出现：很薄的一下，不像摩擦声
+    intro_fabric: () => {
+      noise(0.018, 0.055, 1800, 3200);
+      osc('sine', 660, 0.025, 0.10, 740, 0.015);
+    },
+    intro_settle: () => {
+      osc('sine', 392, 0.22, 0.22, 440);
+      osc('sine', 587, 0.08, 0.18, 587);
+    },
+    // 打响指：清脆咔哒 + 闪烁
+    intro_snap: () => {
+      noise(0.6, 0.04, 3000, 6000);
+      [0, 0.05, 0.10, 0.16].forEach((d, i) => {
+        const f = 2200 - i * 300;
+        osc('sine', f, 0.14, 0.12, f * 0.5, d);
+      });
+      haptic([22]);
+    },
+    // 指向：戏剧性铜管 "嗒！"
+    intro_sting: () => {
+      osc('sine', 440, 0.18, 0.2, 520, 0);
+      osc('sine', 660, 0.08, 0.18, 660, 0.05);
+    },
+    intro_point: () => {
+      osc('sine', 587, 0.32, 0.28, 587);
+      osc('sine', 880, 0.14, 0.22, 880);
+      haptic([15]);
+    },
+    // 跳舞：迪士尼弹跳旋律 G-B-D-E-G-E-D-B (轻快)
+    intro_dance: () => {
+      [[392, 0], [494, 0.1], [587, 0.2], [659, 0.3], [784, 0.42], [659, 0.54], [587, 0.64], [494, 0.74]].forEach(([f, d]) => {
+        osc('sine', f, 0.20, 0.14, f * 1.02, d);
+        osc('sine', f * 2, 0.05, 0.10, f * 2, d);
+      });
+      haptic([8, 4, 8, 4, 12, 4, 8]);
+    },
+    intro_dance_hit: () => {
+      noise(0.35, 0.08, 200, 800);
+      osc('sine', 196, 0.25, 0.18, 180);
+      haptic([30]);
+    },
+    // 启动欢迎：轻、软、上扬，避免“没电/泄气”的下行音
+    intro_bow: () => {
+      [[523, 0], [659, 0.10], [784, 0.22]].forEach(([f, d]) => {
+        osc('triangle', f, 0.045, 0.20, f * 1.015, d);
+        osc('sine', f * 2, 0.012, 0.14, f * 2, d + 0.02);
+      });
+    },
+    intro_welcome: () => {
+      [523, 659, 784, 1047].forEach((f, i) => {
+        osc('sine', f, 0.18, 0.9, f, i * 0.06);
+        osc('sine', f * 1.5, 0.04, 0.6, f * 1.5, i * 0.06 + 0.08);
+      });
+      setTimeout(() => {
+        for (let i = 0; i < 8; i++) {
+          const f = 1600 + Math.random() * 2400;
+          osc('sine', f, 0.12, 0.15, f * 0.4, i * 0.07);
+        }
+      }, 350);
+      haptic([20, 30, 60]);
+    }
+  };
+})();
+
+// ── HAPTICS ────────────────────────────────────────────────────────────────
+const haptic = p => {
+  try {
+    navigator.vibrate && navigator.vibrate(p);
+  } catch (e) {}
+};
+
+// ── LOCAL MEMORY ───────────────────────────────────────────────────────────
+const RECORDS_KEY = 'xiexie.records.v1';
+const SPLASH_SEEN_KEY = 'xiexie.splashSeen.v1';
+const readRecords = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(RECORDS_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed.filter(item => item && item.createdAt).slice(0, 200) : [];
+  } catch (e) {
+    return [];
+  }
+};
+const writeRecords = records => {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records.slice(0, 200)));
+  } catch (e) {}
+};
+const makeRecord = text => ({
+  id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+  createdAt: new Date().toISOString(),
+  textLength: text.trim().length,
+  preview: text.trim().slice(0, 36)
+});
+const startOfThisWeek = () => {
+  const d = new Date();
+  const day = (d.getDay() + 6) % 7;
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - day);
+  return d;
+};
+const weekdayIndex = date => (date.getDay() + 6) % 7;
+const getThisWeekRecords = records => {
+  const start = startOfThisWeek().getTime();
+  return records.filter(record => {
+    const time = new Date(record.createdAt).getTime();
+    return Number.isFinite(time) && time >= start;
+  });
+};
+const hasSeenSplash = () => {
+  try {
+    return localStorage.getItem(SPLASH_SEEN_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+};
+const markSplashSeen = () => {
+  try {
+    localStorage.setItem(SPLASH_SEEN_KEY, '1');
+  } catch (e) {}
+};
+
+// ── DESIGN TOKENS ──────────────────────────────────────────────────────────
+const T = {
+  homeBg: `url('home-paper-bg.webp')`,
+  paperBg: `url('paper-bg.webp')`,
+  screenBg: `radial-gradient(rgba(28,28,30,0.048) 0.7px,transparent 0.9px),
+            linear-gradient(180deg,rgba(255,253,247,0.96),rgba(248,239,225,0.96)),
+            #F8F0E6`,
+  glass: {
+    background: '#FFFDF7',
+    border: '2px solid rgba(28,28,30,0.12)',
+    boxShadow: '4px 5px 0 rgba(28,28,30,0.08)',
+    backdropFilter: 'none',
+    WebkitBackdropFilter: 'none'
+  },
+  mint: {
+    bg: '#EAF3DF',
+    border: 'rgba(28,28,30,0.16)',
+    text: '#39583A',
+    num: '#243D27'
+  },
+  peach: {
+    bg: '#FFE8D7',
+    border: 'rgba(28,28,30,0.16)',
+    text: '#9A4428',
+    num: '#75331E'
+  },
+  lav: {
+    bg: '#E8EEF7',
+    border: 'rgba(28,28,30,0.16)',
+    text: '#3D5872',
+    num: '#263F58'
+  },
+  ink: '#1C1C1E',
+  sub: '#7C7062',
+  hint: '#B2A391',
+  purple: '#1C1C1E',
+  purpleL: '#EFE4D6',
+  // character
+  canBody: '#A8C8E0',
+  canLid: '#88AECA',
+  canDark: '#6890AA',
+  canLine: '#2C2C2E'
+};
+
+// ── IOS FRAME ──────────────────────────────────────────────────────────────
+function IosFrame({
+  children,
+  frameBg = T.screenBg
+}) {
+  const frameBgText = String(frameBg);
+  const frameHasImage = frameBgText.includes('url(');
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'inline-block',
+      padding: 10,
+      background: '#0f0f0f',
+      borderRadius: 56,
+      boxShadow: '0 0 0 1.5px #252525,0 36px 84px rgba(72,55,38,0.22),0 16px 32px rgba(0,0,0,0.16)'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'relative',
+      borderRadius: 46,
+      overflow: 'hidden',
+      width: 390,
+      height: 820,
+      background: frameBg,
+      backgroundSize: frameHasImage ? 'cover' : undefined,
+      backgroundPosition: frameHasImage ? 'center' : undefined,
+      backgroundRepeat: frameHasImage ? 'no-repeat' : undefined
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 52,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: '0 28px',
+      fontSize: 15,
+      fontWeight: 600,
+      color: T.ink,
+      zIndex: 20,
+      pointerEvents: 'none'
+    }
+  }, /*#__PURE__*/React.createElement("span", null, "10:24"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 5,
+      alignItems: 'flex-end'
+    }
+  }, [4, 7, 9, 12].map((h, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      width: 3,
+      height: h,
+      background: T.ink,
+      borderRadius: 1
+    }
+  })), /*#__PURE__*/React.createElement("svg", {
+    width: "14",
+    height: "11",
+    viewBox: "0 0 14 11",
+    style: {
+      marginLeft: 3
+    }
+  }, /*#__PURE__*/React.createElement("circle", {
+    cx: "7",
+    cy: "9.5",
+    r: "1.2",
+    fill: T.ink
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M2 6a7 7 0 0110 0",
+    stroke: T.ink,
+    strokeWidth: "1.4",
+    fill: "none",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M0 3.2a11 11 0 0114 0",
+    stroke: T.ink,
+    strokeWidth: "1.4",
+    fill: "none",
+    strokeLinecap: "round",
+    opacity: "0.45"
+  })), /*#__PURE__*/React.createElement("svg", {
+    width: "25",
+    height: "12",
+    viewBox: "0 0 25 12",
+    style: {
+      marginLeft: 3
+    }
+  }, /*#__PURE__*/React.createElement("rect", {
+    x: ".6",
+    y: ".6",
+    width: "21",
+    height: "10.8",
+    rx: "3",
+    stroke: T.ink,
+    strokeWidth: "1.2",
+    fill: "none",
+    opacity: "0.65"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "2",
+    y: "2",
+    width: "15",
+    height: "8",
+    rx: "1.5",
+    fill: T.ink,
+    opacity: "0.9"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M22.6 4.2v3.6a2 2 0 000-3.6z",
+    fill: T.ink,
+    opacity: "0.45"
+  })))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      top: 11,
+      left: '50%',
+      transform: 'translateX(-50%)',
+      width: 118,
+      height: 34,
+      background: '#0a0a0a',
+      borderRadius: 999,
+      zIndex: 30
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      top: 52,
+      left: 0,
+      right: 0,
+      bottom: 30,
+      overflow: 'hidden'
+    }
+  }, children), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      bottom: 9,
+      left: '50%',
+      transform: 'translateX(-50%)',
+      width: 130,
+      height: 4,
+      background: 'rgba(0,0,0,0.2)',
+      borderRadius: 999,
+      zIndex: 10
+    }
+  })));
+}
+
+// ── XIEXIE CHARACTER — sprite-based, using actual reference images ──────────
+// Sheets: 1536×1024px, 3-col × 2-row grid, each cell = 512×512
+// s1: general poses  s2: neutral/wave  s5: angry  s6: happy/satisfied
+function XieXie({
+  mood = 'idle',
+  size = 200,
+  sparkles = false
+}) {
+  const CELL = 512;
+  const src = {
+    s1: 'chars/s1.png',
+    s2: 'chars/s2.png',
+    s3: 'chars/s3.png',
+    s4: 'chars/s4.png',
+    s5: 'chars/s5.png',
+    s6: 'chars/s6.png'
+  };
+  // [sheet, col, row] — sheets are 3-col × 2-row, each cell 512×512
+  const map = {
+    idle: ['s1', 0, 0],
+    // 挥手打招呼
+    neutral: ['s2', 2, 0],
+    // 安静等待
+    excited: ['s1', 1, 0],
+    // 盖子打开准备接收
+    wide: ['s1', 0, 1],
+    // 双臂张开迎接
+    nom: ['s1', 1, 1],
+    // 吞进去（闪光）
+    satisfied: ['s6', 1, 1],
+    // 满足大笑
+    thinking: ['s4', 1, 0],
+    // 摸下巴思考
+    worried: ['s5', 1, 0],
+    // 略担心
+    angry: ['s5', 0, 1],
+    // 愤怒蒸汽
+    run: ['s3', 1, 1] // 跑跳
+  };
+  const [sheet, col, row] = map[mood] || map.idle;
+  const sc = size / CELL;
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'relative',
+      display: 'inline-block',
+      width: size,
+      height: size
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: size,
+      height: size,
+      overflow: 'hidden',
+      display: 'inline-block'
+    }
+  }, /*#__PURE__*/React.createElement("img", {
+    src: src[sheet],
+    alt: "\u5C51\u5C51",
+    style: {
+      width: 1536 * sc,
+      height: 1024 * sc,
+      transform: `translate(${-col * size}px,${-row * size}px)`,
+      display: 'block',
+      userSelect: 'none',
+      pointerEvents: 'none',
+      mixBlendMode: 'multiply'
+    }
+  })), sparkles && /*#__PURE__*/React.createElement("svg", {
+    width: size,
+    height: size,
+    viewBox: `0 0 ${size} ${size}`,
+    style: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      pointerEvents: 'none'
+    }
+  }, /*#__PURE__*/React.createElement("path", {
+    d: `M${size * .88} ${size * .22} L${size * .9} ${size * .16} L${size * .92} ${size * .22} L${size * .98} ${size * .24} L${size * .92} ${size * .26} L${size * .9} ${size * .32} L${size * .88} ${size * .26} L${size * .82} ${size * .24}Z`,
+    fill: "#FFE066",
+    style: {
+      animation: 'starPop 0.7s ease forwards'
+    }
+  }), /*#__PURE__*/React.createElement("path", {
+    d: `M${size * .1} ${size * .26} L${size * .12} ${size * .2} L${size * .14} ${size * .26} L${size * .2} ${size * .28} L${size * .14} ${size * .3} L${size * .12} ${size * .36} L${size * .1} ${size * .3} L${size * .04} ${size * .28}Z`,
+    fill: "#FFB3D9",
+    style: {
+      animation: 'starPopB 0.7s 0.08s ease forwards'
+    }
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: size * .86,
+    cy: size * .13,
+    r: size * .03,
+    fill: "#6AAFD1",
+    opacity: ".85",
+    style: {
+      animation: 'starPop 0.6s 0.05s ease forwards'
+    }
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: size * .14,
+    cy: size * .18,
+    r: size * .025,
+    fill: "#34D399",
+    opacity: ".85",
+    style: {
+      animation: 'starPopB 0.6s 0.1s ease forwards'
+    }
+  })));
+}
+
+function SpriteXieXie({
+  src,
+  frame = 0,
+  size = 210,
+  cols = 3,
+  rows = 2
+}) {
+  const col = frame % cols;
+  const row = Math.floor(frame / cols);
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: size,
+      height: size,
+      overflow: 'hidden',
+      display: 'inline-block'
+    }
+  }, /*#__PURE__*/React.createElement("img", {
+    src: src,
+    alt: "\u5C51\u5C51\u52A8\u4F5C",
+    style: {
+      width: size * cols,
+      height: size * rows,
+      transform: `translate(${-col * size}px,${-row * size}px)`,
+      display: 'block',
+      userSelect: 'none',
+      pointerEvents: 'none'
+    }
+  }));
+}
+
+// ── SPEECH BUBBLE ──────────────────────────────────────────────────────────
+function Bubble({
+  text,
+  k
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    key: k,
+    style: {
+      background: 'rgba(255,253,247,0.82)',
+      color: T.ink,
+      borderRadius: '20px 18px 20px 14px',
+      padding: '10px 18px',
+      fontSize: 14,
+      fontWeight: 700,
+      lineHeight: 1.55,
+      maxWidth: 224,
+      textAlign: 'center',
+      position: 'relative',
+      animation: 'floatUp 0.3s ease',
+      border: `2px solid rgba(28,28,30,0.72)`,
+      boxShadow: '3px 4px 0 rgba(28,28,30,0.09)',
+      transform: 'rotate(-0.6deg)'
+    }
+  }, text, /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      bottom: -11,
+      left: '50%',
+      transform: 'translateX(-50%)',
+      width: 0,
+      height: 0,
+      borderLeft: '10px solid transparent',
+      borderRight: '10px solid transparent',
+      borderTop: `12px solid rgba(28,28,30,0.72)`
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      bottom: -7,
+      left: '50%',
+      transform: 'translateX(-50%)',
+      width: 0,
+      height: 0,
+      borderLeft: '7px solid transparent',
+      borderRight: '7px solid transparent',
+      borderTop: '9px solid #FFFDF7'
+    }
+  }));
+}
+
+// ── PILL BUTTON ────────────────────────────────────────────────────────────
+function Pill({
+  label,
+  bg,
+  color,
+  disabled,
+  onClick,
+  onPressStart,
+  style = {}
+}) {
+  const [p, setP] = React.useState(false);
+  const defBg = disabled ? '#E7DDD0' : bg || T.ink;
+  const defCol = disabled ? '#A39687' : color || '#fff';
+  return /*#__PURE__*/React.createElement("button", {
+    disabled: disabled,
+    onClick: onClick,
+    onPointerDown: e => {
+      setP(true);
+      onPressStart && onPressStart(e);
+    },
+    onPointerUp: () => setP(false),
+    onPointerLeave: () => setP(false),
+    style: {
+      background: defBg,
+      color: defCol,
+      border: disabled ? '2px solid rgba(28,28,30,0.12)' : `2px solid ${T.ink}`,
+      borderRadius: 18,
+      padding: '15px 28px',
+      minHeight: 52,
+      fontSize: 16,
+      fontWeight: 700,
+      width: '100%',
+      cursor: disabled ? 'not-allowed' : 'pointer',
+      touchAction: 'manipulation',
+      letterSpacing: 0,
+      boxShadow: disabled ? 'none' : '4px 5px 0 rgba(28,28,30,0.14)',
+      transform: p && !disabled ? 'scale(0.96)' : 'scale(1)',
+      transition: 'transform 0.1s ease',
+      fontFamily: '"PingFang SC","HarmonyOS Sans",-apple-system,sans-serif',
+      ...style
+    }
+  }, label);
+}
+
+function BackButton({
+  onClick
+}) {
+  return /*#__PURE__*/React.createElement("button", {
+    onClick: onClick,
+    "aria-label": "\u8FD4\u56DE\u9996\u9875",
+    style: {
+      background: 'transparent',
+      border: 'none',
+      borderRadius: 12,
+      width: 38,
+      height: 38,
+      fontSize: 27,
+      lineHeight: 1,
+      cursor: 'pointer',
+      color: T.ink,
+      touchAction: 'manipulation',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontWeight: 700,
+      fontFamily: '"PingFang SC","HarmonyOS Sans",-apple-system,sans-serif',
+      opacity: 0.88
+    }
+  }, "\u2039");
+}
+
+function PaperScrapIcon() {
+  return /*#__PURE__*/React.createElement("svg", {
+    "aria-hidden": "true",
+    width: "54",
+    height: "54",
+    viewBox: "0 0 54 54",
+    style: {
+      display: 'block',
+      filter: 'drop-shadow(4px 5px 0 rgba(28,28,30,0.12))',
+      transform: 'rotate(-8deg)'
+    }
+  }, /*#__PURE__*/React.createElement("path", {
+    d: "M25.5 5.5c7.4-1.1 15.8 4.7 19.1 11.6 3.7 7.8.8 18.9-5.8 25.5-6.3 6.2-18 7.4-25.2 2.2C6.4 39.7 4.1 28.7 7.5 20.1 10.4 12.8 17.6 6.7 25.5 5.5z",
+    fill: "#FFF7D8",
+    stroke: T.canLine,
+    strokeWidth: "3.4",
+    strokeLinejoin: "round"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M18 14.5c4.8 1.8 8.8 1.3 13.2-.5M15.4 26.4c5.2-1.2 9.1.4 12.4 4.1M29.5 22.6c2.9 3.4 5.6 5.1 9.7 5.7M22.2 39c1.8-3.7 4.7-5.8 8.7-6.4M14.8 34.7c2.7 1.3 5.5 1.6 8.3.8M35.4 13.7c-.7 3.5-2.1 6.2-4.3 8.5",
+    stroke: "rgba(92,73,50,0.34)",
+    strokeWidth: "3",
+    fill: "none",
+    strokeLinecap: "round",
+    strokeLinejoin: "round"
+  }));
+}
+
+// ── HOME SCREEN ────────────────────────────────────────────────────────────
+function HomeScreen({
+  onCompose,
+  onReport,
+  weeklyCount = 0
+}) {
+  const [mood, setMood] = React.useState('idle');
+  const [anim, setAnim] = React.useState('breathe 3.2s ease-in-out infinite');
+  const [tapFrame, setTapFrame] = React.useState(null);
+  const [tapSprite, setTapSprite] = React.useState(null);
+  const tapTimers = React.useRef([]);
+  const tapVariant = React.useRef(0);
+  const [bubbleText, setBubbleText] = React.useState('今天有什么烦心事？');
+  const tapActions = [{
+    kind: 'sprite',
+    src: 'chars/home-tap-wave-home-aligned.png',
+    text: '我在。你慢慢说。',
+    durs: [160, 210, 230, 270, 380, 420, 240]
+  }, {
+    kind: 'sprite',
+    src: 'chars/home-tap-lid-home-aligned.png',
+    text: '纸篓打开了，先放这里。',
+    durs: [170, 230, 300, 300, 360, 430, 260]
+  }, {
+    kind: 'sprite',
+    src: 'chars/home-tap-sway-home-aligned.png',
+    text: '不急，屑屑陪你整理一下。',
+    durs: [180, 250, 310, 300, 260, 420, 260]
+  }, {
+    kind: 'sprite',
+    src: 'chars/home-tap-spark-home-aligned.png',
+    text: '嗯，我帮你收着。',
+    durs: [180, 260, 280, 340, 380, 430, 260]
+  }, {
+    kind: 'sprite',
+    src: 'chars/home-tap-peek-home-aligned.png',
+    text: '看见你了，今天也辛苦了。',
+    durs: [210, 260, 330, 330, 390, 430, 260]
+  }];
+  const clearTapTimers = () => {
+    tapTimers.current.forEach(clearTimeout);
+    tapTimers.current = [];
+  };
+  React.useEffect(() => () => clearTapTimers(), []);
+  const playSpriteAction = action => {
+    clearTapTimers();
+    // Varied frame timing makes the sprite read like a small performance, not a GIF flashing through poses.
+    const seq = [0, 1, 2, 3, 4, 5, 0];
+    const durs = action.durs;
+    let t = 0;
+    setTapSprite(action.src);
+    seq.forEach((f, i) => {
+      tapTimers.current.push(setTimeout(() => setTapFrame(f), t));
+      t += durs[i];
+    });
+    tapTimers.current.push(setTimeout(() => {
+      setTapFrame(null);
+      setTapSprite(null);
+    }, t + 80));
+    return t + 80;
+  };
+  const tap = () => {
+    SFX.boing();
+    haptic([15]);
+    clearTapTimers();
+    const action = tapActions[tapVariant.current % tapActions.length];
+    tapVariant.current += 1;
+    setBubbleText(action.text);
+    let total = 980;
+    if (action.kind === 'sprite') {
+      setMood('idle');
+      setAnim('none');
+      total = playSpriteAction(action);
+    } else {
+      setTapFrame(null);
+      setTapSprite(null);
+      setMood('wide');
+      setAnim('none');
+    }
+    tapTimers.current.push(setTimeout(() => {
+      setTapFrame(null);
+      setTapSprite(null);
+      setMood('idle');
+      setAnim('breathe 3.2s ease-in-out infinite');
+    }, total));
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: '100%',
+      display: 'flex',
+      flexDirection: 'column',
+      background: 'transparent',
+      overflow: 'hidden'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: '14px 24px 0',
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      position: 'relative',
+      zIndex: 2
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 22,
+      fontWeight: 900,
+      letterSpacing: 0,
+      color: T.ink
+    }
+  }, "\u5C51\u5C51\u7EB8\u7BD3"), /*#__PURE__*/React.createElement("button", {
+    onClick: onReport,
+    "aria-label": "\u67E5\u770B\u653E\u4E0B\u8BB0\u5F55",
+    style: {
+      background: 'rgba(255,253,247,0.20)',
+      border: `1.5px solid rgba(92,73,50,0.12)`,
+      borderRadius: 13,
+      minHeight: 44,
+      padding: '8px 13px',
+      fontSize: 13,
+      fontWeight: 650,
+      color: '#8F806D',
+      cursor: 'pointer',
+      touchAction: 'manipulation',
+      boxShadow: 'none'
+    }
+  }, "\u8BB0\u5F55")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: '18px 24px 24px',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      minHeight: 0
+    }
+  }, /*#__PURE__*/React.createElement(Bubble, {
+    text: bubbleText,
+    k: bubbleText
+  }), /*#__PURE__*/React.createElement("div", {
+    onClick: tap,
+    style: {
+      marginTop: 14,
+      cursor: 'pointer',
+      animation: anim,
+      transformOrigin: 'center bottom'
+    }
+  }, tapFrame === null ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      transform: mood === 'wide' ? 'translateY(8px)' : 'translateY(0)',
+      transition: 'transform 0.12s ease-out'
+    }
+  }, /*#__PURE__*/React.createElement(XieXie, {
+    mood: mood,
+    size: 220
+  })) : /*#__PURE__*/React.createElement(SpriteXieXie, {
+    src: tapSprite,
+    frame: tapFrame,
+    size: 220
+  })), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      color: '#9F907E',
+      marginTop: 4,
+      fontWeight: 650,
+      fontStyle: 'italic'
+    }
+  }, "\u8F7B\u89E6\u5C51\u5C51"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: '100%',
+      marginTop: 26,
+      paddingLeft: 18,
+      position: 'relative',
+      minHeight: 72
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      left: 3,
+      top: -6,
+      bottom: -6,
+      width: 2,
+      borderRadius: 999,
+      background: 'rgba(214,54,38,0.24)'
+    }
+  }), [0, 1, 2].map(i => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      height: 1,
+      background: 'rgba(92,73,50,0.16)',
+      marginBottom: i === 2 ? 0 : 24
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      inset: '0 0 0 18px',
+      minHeight: 72,
+      color: T.ink,
+      textAlign: 'left',
+      padding: '6px 0 0',
+      fontFamily: '"PingFang SC","HarmonyOS Sans",-apple-system,sans-serif'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'block',
+      fontSize: 12,
+      color: '#9A8B78',
+      fontWeight: 700,
+      marginBottom: 4
+    }
+  }, "\u4ECA\u5929\u8FD9\u4EF6\u4E8B"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'block',
+      fontSize: 22,
+      lineHeight: 1.2,
+      fontWeight: 900,
+      color: T.ink
+    }
+  }, "\u5199\u4E0B\u6765\uFF0C\u5148\u653E\u8FD9\u91CC"))), /*#__PURE__*/React.createElement(Pill, {
+    label: "\u5F00\u59CB\u5199",
+    onClick: onCompose,
+    bg: '#FFF7D8',
+    color: T.ink,
+    style: {
+      marginTop: 18,
+      borderRadius: 14,
+      minHeight: 50,
+      fontSize: 16,
+      boxShadow: '3px 4px 0 rgba(28,28,30,0.10)'
+    }
+  }), /*#__PURE__*/React.createElement("p", {
+    style: {
+      marginTop: 10,
+      textAlign: 'center',
+      fontSize: 12,
+      color: '#8F806D',
+      lineHeight: 1.5,
+      fontWeight: 600
+    }
+  }, weeklyCount > 0 ? `本周已经交给屑屑 ${weeklyCount} 件。` : "\u53EA\u5728\u8FD9\u53F0\u8BBE\u5907\u91CC\u5199\u5199\uFF0C\u4E0D\u7528\u7ED9\u522B\u4EBA\u770B\u3002")));
+}
+
+// ── COMPOSE SCREEN ─────────────────────────────────────────────────────────
+function ComposeScreen({
+  onBack,
+  onThrow
+}) {
+  const [text, setText] = React.useState('');
+  const [focused, setFocused] = React.useState(false);
+  const [composeActionIndex, setComposeActionIndex] = React.useState(0);
+  const [composeSpriteStep, setComposeSpriteStep] = React.useState(null);
+  const [composeLine, setComposeLine] = React.useState('慢慢写，我在。');
+  const composeNextTriggerRef = React.useRef(4);
+  const composeRecentActionRef = React.useRef([]);
+  const composePauseTimerRef = React.useRef(null);
+  const composeSpriteStepRef = React.useRef(null);
+  const composeActionIndexRef = React.useRef(0);
+  const reduceMotion = React.useMemo(() => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  const composeActions = React.useMemo(() => [{
+    id: 'wave',
+    src: 'chars/compose-wave-aligned.png',
+    lines: ['嗯嗯。', '我在。', '你慢慢写。', '这样啊…'],
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 165
+  }, {
+    id: 'thinking',
+    src: 'chars/compose-thinking-aligned.png',
+    lines: ['嗯…我想想。', '这句我听见了。', '先写出来就好。', '慢慢说。'],
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 180
+  }], []);
+  const hasText = text.trim().length > 0;
+  const composeAction = composeActions[composeActionIndex % composeActions.length];
+  const pickComposeLine = (action, nextValue = text) => {
+    const clean = nextValue.trim();
+    if (/[?？]/.test(clean)) return '这个问题先放在这里。';
+    if (clean.length > 120) return '你真的憋了不少，我听着。';
+    if (clean.length > 48) return '这些都算数，先写出来。';
+    if (clean.length > 0 && clean.length <= 12) return '几个字也算数。';
+    return action.lines[Math.floor(Math.random() * action.lines.length)];
+  };
+  React.useEffect(() => {
+    composeSpriteStepRef.current = composeSpriteStep;
+  }, [composeSpriteStep]);
+  React.useEffect(() => {
+    composeActionIndexRef.current = composeActionIndex;
+  }, [composeActionIndex]);
+  React.useEffect(() => () => window.clearTimeout(composePauseTimerRef.current), []);
+  const chooseComposeActionIndex = (nextValue, preferredIds) => {
+    const recent = nextValue.slice(-16);
+    const pickAction = pool => {
+      const recentIds = composeRecentActionRef.current;
+      const freshPool = pool.filter(action => !recentIds.includes(action.id));
+      const candidates = freshPool.length ? freshPool : pool;
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      composeRecentActionRef.current = [chosen.id, ...recentIds].slice(0, 3);
+      return composeActions.findIndex(action => action.id === chosen.id);
+    };
+    if (preferredIds && preferredIds.length) {
+      return pickAction(composeActions.filter(action => preferredIds.includes(action.id)));
+    }
+    if (/[?？!！啊唉嗯]/.test(recent)) {
+      return pickAction(composeActions.filter(action => ['thinking'].includes(action.id)));
+    }
+    if (nextValue.length > 48) {
+      return pickAction(composeActions.filter(action => ['thinking', 'wave'].includes(action.id)));
+    }
+    return pickAction(composeActions);
+  };
+  React.useEffect(() => {
+    if (composeSpriteStep === null || reduceMotion) return;
+    const currentAction = composeActions[composeActionIndex % composeActions.length];
+    if (composeSpriteStep >= currentAction.frames.length - 1) {
+      return;
+    }
+    const frameTimer = window.setTimeout(() => {
+      setComposeSpriteStep(step => step === null ? null : step + 1);
+    }, currentAction.delay);
+    return () => window.clearTimeout(frameTimer);
+  }, [composeSpriteStep, composeActionIndex, reduceMotion, composeActions]);
+  const triggerComposeAction = (nextValue, preferredIds) => {
+    if (reduceMotion || nextValue.trim().length === 0) return;
+    const nextIndex = chooseComposeActionIndex(nextValue, preferredIds);
+    const currentIndex = composeActionIndexRef.current % composeActions.length;
+    const currentAction = composeActions[currentIndex];
+    const currentStep = composeSpriteStepRef.current;
+    const isMidAction = currentStep !== null && currentStep < currentAction.frames.length - 1;
+    if (isMidAction) {
+      return;
+    }
+    setComposeActionIndex(nextIndex);
+    setComposeLine(pickComposeLine(composeActions[nextIndex], nextValue));
+    setComposeSpriteStep(0);
+  };
+  const handleComposeChange = e => {
+    const nextValue = e.target.value;
+    const previousLength = text.length;
+    const nextLength = nextValue.length;
+    setText(nextValue);
+    window.clearTimeout(composePauseTimerRef.current);
+    if (nextLength === 0) {
+      composeNextTriggerRef.current = 4;
+      composeRecentActionRef.current = [];
+      setComposeSpriteStep(null);
+      setComposeActionIndex(0);
+      setComposeLine('慢慢写，我在。');
+      return;
+    }
+    composePauseTimerRef.current = window.setTimeout(() => {
+      triggerComposeAction(nextValue, ['wave', 'thinking']);
+    }, 900);
+    if (nextLength > previousLength && nextLength >= composeNextTriggerRef.current) {
+      composeNextTriggerRef.current = nextLength + 12 + nextLength % 6;
+      triggerComposeAction(nextValue);
+    }
+  };
+  const mood = text.length === 0 ? 'neutral' : text.length < 40 ? 'thinking' : text.length < 120 ? 'worried' : 'satisfied';
+  const isComposeActing = composeSpriteStep !== null;
+  const listeningText = isComposeActing ? composeLine : hasText ? composeLine : '慢慢写，我在。';
+  const composeFrame = isComposeActing ? composeAction.frames[composeSpriteStep % composeAction.frames.length] : 0;
+  const submitCurrent = () => {
+    if (!hasText) return;
+    SFX.whoosh();
+    haptic([40]);
+    onThrow(text);
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: '100%',
+      display: 'flex',
+      flexDirection: 'column',
+      background: 'transparent',
+      overflow: 'hidden',
+      position: 'relative'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: '14px 24px 4px',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 12,
+      position: 'relative',
+      zIndex: 3
+    }
+  }, /*#__PURE__*/React.createElement(BackButton, {
+    onClick: onBack
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 20,
+      fontWeight: 800,
+      color: T.ink,
+      letterSpacing: 0
+    }
+  }, "\u5199\u7ED9\u5C51\u5C51")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: '0 24px 2px',
+      display: 'flex',
+      alignItems: 'center',
+      position: 'relative',
+      zIndex: 2,
+      minHeight: 116
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flexShrink: 0,
+      width: 106
+    }
+  }, isComposeActing ? /*#__PURE__*/React.createElement(SpriteXieXie, {
+    key: composeAction.id,
+    src: composeAction.src,
+    frame: composeFrame,
+    size: 106,
+    cols: composeAction.cols || 3,
+    rows: composeAction.rows || 2
+  }) : /*#__PURE__*/React.createElement(XieXie, {
+    mood: mood,
+    size: 106
+  })), /*#__PURE__*/React.createElement("div", {
+    key: listeningText,
+    style: {
+      position: 'absolute',
+      left: 132,
+      right: 24,
+      bottom: 28,
+      padding: '0 0 6px',
+      fontSize: 15,
+      fontWeight: 700,
+      lineHeight: 1.55,
+      color: '#7C6E5E',
+      fontStyle: 'italic',
+      animation: 'floatUp 0.25s ease'
+    }
+  }, listeningText)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      padding: '0 0 0',
+      overflow: 'hidden',
+      minHeight: 0,
+      position: 'relative'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: `linear-gradient(90deg,transparent 0 23px,rgba(199,92,78,0.24) 24px 25px,transparent 25px),
+                   repeating-linear-gradient(180deg,transparent 0 15px,rgba(92,73,50,0.16) 16px 17px,transparent 17px 41px)`,
+      border: 'none',
+      borderRadius: 0,
+      padding: '14px 24px 8px 33px',
+      height: '100%',
+      boxShadow: 'none',
+      display: 'flex',
+      flexDirection: 'column',
+      position: 'relative',
+      overflow: 'hidden'
+    }
+  }, /*#__PURE__*/React.createElement("textarea", {
+    className: "no-scrollbar",
+    value: text,
+    onChange: handleComposeChange,
+    onFocus: () => setFocused(true),
+    onBlur: () => setFocused(false),
+    maxLength: 420,
+	    placeholder: "\u4E0D\u7528\u6574\u7406\uFF0C\u60F3\u5230\u54EA\u5199\u5230\u54EA\u3002",
+    style: {
+      flex: 1,
+      border: 'none',
+      outline: 'none',
+      resize: 'none',
+      background: 'transparent',
+      fontSize: 18,
+      lineHeight: '41px',
+      color: T.ink,
+      padding: '0',
+      overflowY: 'auto',
+      scrollbarWidth: 'none',
+      msOverflowStyle: 'none',
+      fontFamily: '"PingFang SC","HarmonyOS Sans",-apple-system,sans-serif'
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: '#9A8C79',
+      textAlign: 'right',
+      marginTop: 6,
+      fontVariantNumeric: 'tabular-nums'
+    }
+  }, text.length, "/420"))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: focused ? '8px 24px 16px' : '12px 24px 24px',
+      display: 'flex',
+      flexDirection: focused ? 'row' : 'column',
+      alignItems: focused ? 'center' : 'stretch',
+      gap: 8,
+      background: 'transparent',
+      position: 'relative',
+      zIndex: 3
+    }
+  }, focused ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+    onClick: () => {
+      const el = document.activeElement;
+      el && el.blur && el.blur();
+    },
+    style: {
+      background: 'transparent',
+      border: 'none',
+      color: T.ink,
+      cursor: 'pointer',
+      fontSize: 16,
+      fontWeight: 800,
+      minWidth: 44,
+      minHeight: 44,
+      padding: '10px 8px',
+      touchAction: 'manipulation',
+      fontFamily: '"PingFang SC","HarmonyOS Sans",-apple-system,sans-serif'
+    }
+  }, "\u5B8C\u6210"), /*#__PURE__*/React.createElement(Pill, {
+    label: "\u4EA4\u7ED9\u5C51\u5C51",
+    disabled: !hasText,
+    onClick: submitCurrent,
+    onPressStart: e => e.preventDefault(),
+    style: {
+      flex: 1,
+      minHeight: 44,
+      padding: '10px 14px',
+      fontSize: 15,
+      borderRadius: 14,
+      boxShadow: hasText ? '3px 4px 0 rgba(28,28,30,0.12)' : undefined,
+      background: hasText ? T.ink : '#E7DDD0'
+    }
+  })) : /*#__PURE__*/React.createElement(Pill, {
+	    label: "\u5199\u597D\u4E86\uFF0C\u4EA4\u7ED9\u5C51\u5C51",
+    disabled: text.length === 0,
+    onClick: submitCurrent,
+    style: {
+      boxShadow: text.length > 0 ? '4px 5px 0 rgba(28,28,30,0.14)' : undefined,
+      background: text.length > 0 ? T.ink : '#E7DDD0'
+    }
+  })));
+}
+
+// ── PROCESS SCREEN — the satisfying eating animation ───────────────────────
+function ProcessScreen({
+  onDone,
+  onCompose,
+  onReport
+}) {
+  const processLines = React.useMemo(() => ['屑屑收到啦，先放我这儿～', '正在把它揉小一点点…', '这件事先交给屑屑，别硬扛啦', '等一下下，屑屑认真处理中！', '咻——让它离你远一点'], []);
+  const doneLines = React.useMemo(() => ['烦恼飞走啦，屑屑收工！', '这件事先放这儿，不许偷偷捡回去', '收好啦，今天先别为它加班', '好啦，先不用管它了～', '纸条收好，心也松一点点', '屑屑带走了，先别回头看呀'], []);
+  const finalActions = React.useMemo(() => [{
+    id: 'tutu',
+    src: 'chars/process-tutu-aligned.png',
+    cols: 4,
+    rows: 2,
+    status: '转圈圈中～',
+    copy: '转两圈，烦心事退场啦～',
+    frames: [0, 1, 2, 3, 4, 5, 6, 7],
+    delay: 150
+  }, {
+    id: 'bowCheer',
+    src: 'chars/process-bow-cheer-aligned.png',
+    status: '小领结就位',
+    copy: '好嘞，这事先封存！',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 150
+  }, {
+    id: 'clasp',
+    src: 'chars/process-clasp-aligned.png',
+    status: '嗯嗯，收到了',
+    copy: '今天先不追究它',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 160
+  }, {
+    id: 'pompom',
+    src: 'chars/process-pompom-aligned.png',
+    status: '给你撑腰！',
+    copy: '烦心事靠边站，别挡路！',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 145
+  }, {
+    id: 'bowTilt',
+    src: 'chars/process-bow-tilt-aligned.png',
+    status: '检查一下下',
+    copy: '嗯，已经放进去啦',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 150
+  }, {
+    id: 'bowWave',
+    src: 'chars/process-bow-wave-aligned.png',
+    status: '拜拜啦～',
+    copy: '这件事先下班！',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 145
+  }, {
+    id: 'tinyCheer',
+    src: 'chars/process-shades-aligned.png',
+    status: '小声鼓掌',
+    copy: '写出来就很好了，真的！',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 145
+  }, {
+    id: 'shades',
+    src: 'chars/process-bouquet-aligned.png',
+    status: '墨镜戴好了',
+    copy: '这点破事，不配上头',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 145
+  }, {
+    id: 'bouquet',
+    src: 'chars/process-crown-aligned.png',
+    status: '给你一朵小花',
+    copy: '别回头啦，往前走一点点',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 150
+  }, {
+    id: 'crown',
+    src: 'chars/process-bow-formal-aligned.png',
+    status: '今日放下成功',
+    copy: '今天能放下，就已经很厉害！',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 150
+  }, {
+    id: 'formal',
+    src: 'chars/process-tutu-cheer-aligned.png',
+    status: '小剧场谢幕',
+    copy: '好，到这里结束～',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 155
+  }, {
+    id: 'cheerleader',
+    src: 'chars/process-cheerleader-aligned.png',
+    status: '不许返场！',
+    copy: '烦恼今天不许再上场',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 145
+  }, {
+    id: 'mug',
+    src: 'chars/process-mug-aligned.png',
+    status: '呼，放一口气',
+    copy: '今天这口气，先放掉',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 150
+  }, {
+    id: 'bottle',
+    src: 'chars/process-bottle-aligned.png',
+    status: '啵，开盖啦',
+    copy: '这股气散掉一点点～',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 145
+  }, {
+    id: 'flag',
+    src: 'chars/process-flag-aligned.png',
+    status: '小旗一挥',
+    copy: '这件事，撤离现场！',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 145
+  }, {
+    id: 'wand',
+    src: 'chars/process-wand-aligned.png',
+    status: '变小变小～',
+    copy: '烦恼缩小，塞进角落去',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 150
+  }, {
+    id: 'chef',
+    src: 'chars/process-chef-aligned.png',
+    status: '翻一翻，倒掉',
+    copy: '这锅焦虑，熟了就倒掉',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 150
+  }, {
+    id: 'detective',
+    src: 'chars/process-detective-aligned.png',
+    status: '结案啦',
+    copy: '证据显示：你可以轻松一点了',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 150
+  }, {
+    id: 'mic',
+    src: 'chars/process-mic-aligned.png',
+    status: '开麦送走',
+    copy: '烦恼烦恼，请退票离场！',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 145
+  }, {
+    id: 'painter',
+    src: 'chars/process-painter-aligned.png',
+    status: '糊一下下',
+    copy: '不顺眼的地方，先糊过去～',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 150
+  }, {
+    id: 'pillow',
+    src: 'chars/process-pillow-aligned.png',
+    status: '软软接住',
+    copy: '这点委屈，先软着陆',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 155
+  }, {
+    id: 'umbrella',
+    src: 'chars/process-umbrella-aligned.png',
+    status: '小伞撑开啦',
+    copy: '坏心情别淋到你，屑屑挡着',
+    frames: [0, 1, 2, 3, 4, 5],
+    delay: 150
+  }], []);
+  const finalAction = React.useMemo(() => finalActions[Math.floor(Math.random() * finalActions.length)], [finalActions]);
+  const copyPick = React.useMemo(() => {
+    const pick = list => list[Math.floor(Math.random() * list.length)];
+    return {
+      process: pick(processLines),
+      done: pick(doneLines)
+    };
+  }, []);
+  const [mood, setMood] = React.useState('idle');
+  const [bodyAnim, setBodyAnim] = React.useState('breathe 3s ease-in-out infinite');
+  const [paperVisible, setPaperVisible] = React.useState(true);
+  const [paperAnim, setPaperAnim] = React.useState('none');
+  const [sparkles, setSparkles] = React.useState(false);
+  const [confetti, setConfetti] = React.useState(false);
+  const [statusText, setStatusText] = React.useState('纸条来了');
+  const [done, setDone] = React.useState(false);
+  const [showFinalSprite, setShowFinalSprite] = React.useState(false);
+  const [finalSpriteStep, setFinalSpriteStep] = React.useState(0);
+  React.useEffect(() => {
+    if (!showFinalSprite) return;
+    setFinalSpriteStep(0);
+    let step = 0;
+    const frameTimer = window.setInterval(() => {
+      step += 1;
+      if (step >= finalAction.frames.length) {
+        window.clearInterval(frameTimer);
+        return;
+      }
+      setFinalSpriteStep(step);
+    }, finalAction.delay);
+    return () => window.clearInterval(frameTimer);
+  }, [showFinalSprite, finalAction]);
+  React.useEffect(() => {
+    const seq = [[200, () => {
+      SFX.boing();
+      haptic([15]);
+      setMood('excited');
+      setBodyAnim('hop 0.5s ease');
+    }], [600, () => {
+      setBodyAnim('breathe 3s ease-in-out infinite');
+    }], [1000, () => {
+      SFX.pop();
+      haptic([18]);
+      setMood('wide');
+      setStatusText('我接住了…');
+    }], [1100, () => {
+      SFX.ready();
+    }], [1300, () => {
+      SFX.whoosh();
+      haptic([8]);
+      setPaperAnim('paperFly 0.75s ease-in forwards');
+    }], [1600, () => {
+      SFX.gulp();
+      haptic([20, 10, 30]);
+      setMood('nom');
+      setStatusText('收好了');
+    }], [1900, () => {
+      setPaperVisible(false);
+    }], [2100, () => {
+      SFX.bloop();
+      haptic([55]);
+      setBodyAnim('eatPuff 0.7s ease');
+    }], [2200, () => {
+      setStatusText('正在放下…');
+    }], [2800, () => {
+      SFX.rattle();
+      haptic([10, 8, 10, 8, 12]);
+      setBodyAnim('shake 0.5s ease');
+    }], [3200, () => {
+      SFX.chime();
+      haptic([25, 30, 60]);
+      setMood('satisfied');
+      setBodyAnim('none');
+      setSparkles(true);
+      setShowFinalSprite(true);
+      setStatusText(finalAction.status);
+    }], [3600, () => {
+      SFX.sparkle();
+      setConfetti(true);
+    }], [4200, () => {
+      setDone(true);
+    }]];
+    const timers = seq.map(([ms, fn]) => setTimeout(fn, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [finalAction]);
+  const confettiItems = [{
+    c: '#FFD166',
+    r: '360deg',
+    cx: '0px',
+    shape: 'ribbon',
+    w: 6,
+    h: 20
+  }, {
+    c: '#FF6B9D',
+    r: '-300deg',
+    cx: '38px',
+    shape: 'square',
+    w: 11,
+    h: 11
+  }, {
+    c: T.purple,
+    r: '420deg',
+    cx: '-40px',
+    shape: 'ribbon',
+    w: 5,
+    h: 22
+  }, {
+    c: '#34D399',
+    r: '-360deg',
+    cx: '18px',
+    shape: 'circle',
+    w: 10,
+    h: 10
+  }, {
+    c: '#FB923C',
+    r: '320deg',
+    cx: '-18px',
+    shape: 'ribbon',
+    w: 6,
+    h: 18
+  }, {
+    c: '#60C8F5',
+    r: '-400deg',
+    cx: '52px',
+    shape: 'square',
+    w: 11,
+    h: 11
+  }, {
+    c: '#FDE68A',
+    r: '260deg',
+    cx: '-58px',
+    shape: 'ribbon',
+    w: 5,
+    h: 20
+  }, {
+    c: '#A78BFA',
+    r: '-260deg',
+    cx: '68px',
+    shape: 'ribbon',
+    w: 6,
+    h: 18
+  }];
+  const finalSpriteFrame = finalAction.frames[Math.min(finalSpriteStep, finalAction.frames.length - 1)];
+  const settledRibbons = [{
+    c: '#FFD166',
+    x: -92,
+    y: -84,
+    r: '-18deg'
+  }, {
+    c: '#FF6B9D',
+    x: 84,
+    y: -74,
+    r: '24deg'
+  }, {
+    c: '#60C8F5',
+    x: -112,
+    y: 18,
+    r: '14deg'
+  }, {
+    c: '#34D399',
+    x: 106,
+    y: 8,
+    r: '-28deg'
+  }, {
+    c: '#A78BFA',
+    x: -66,
+    y: -122,
+    r: '36deg'
+  }, {
+    c: '#FB923C',
+    x: 56,
+    y: -118,
+    r: '-34deg'
+  }];
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: '100%',
+      background: 'transparent',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '20px 28px',
+      position: 'relative',
+      overflow: 'hidden',
+      gap: 0
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    "aria-hidden": "true",
+    style: {
+      position: 'absolute',
+      inset: 0,
+      pointerEvents: 'none',
+      opacity: 0.62,
+      background: `linear-gradient(90deg,transparent 0 45px,rgba(199,92,78,0.18) 46px 47px,transparent 47px),
+                   repeating-linear-gradient(180deg,transparent 0 74px,rgba(92,73,50,0.12) 75px 76px,transparent 76px 118px)`
+    }
+  }), paperVisible && /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      bottom: '20%',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      animation: paperAnim,
+      zIndex: 10
+    }
+  }, /*#__PURE__*/React.createElement(PaperScrapIcon, null)), confetti && /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      top: '28%',
+      left: '50%',
+      pointerEvents: 'none',
+      zIndex: 25
+    }
+  }, confettiItems.map((c, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      position: 'absolute',
+      width: c.w,
+      height: c.h,
+      background: c.c,
+      borderRadius: c.shape === 'circle' ? '50%' : '3px',
+      left: `${(i - 2.5) * 22}px`,
+      top: 0,
+      border: '1.5px solid rgba(0,0,0,0.1)',
+      '--cx': c.cx,
+      '--cr': c.r,
+      animation: `confettiUp 0.9s ${i * 0.05}s ease forwards`
+    }
+  }))), done && /*#__PURE__*/React.createElement("div", {
+    "aria-hidden": "true",
+    style: {
+      position: 'absolute',
+      top: '36%',
+      left: '50%',
+      pointerEvents: 'none',
+      zIndex: 24,
+      opacity: 0.78
+    }
+  }, settledRibbons.map((r, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      position: 'absolute',
+      left: r.x,
+      top: r.y,
+      width: 6,
+      height: 22,
+      borderRadius: 3,
+      background: r.c,
+      border: '1.2px solid rgba(28,28,30,0.16)',
+      transform: `rotate(${r.r})`,
+      boxShadow: '0 1px 0 rgba(28,28,30,0.08)',
+      animation: `floatUp 0.35s ${i * 0.04}s ease both`
+    }
+  }))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      animation: bodyAnim,
+      transformOrigin: 'center bottom'
+    }
+  }, showFinalSprite ? /*#__PURE__*/React.createElement(SpriteXieXie, {
+    src: finalAction.src,
+    frame: finalSpriteFrame,
+    size: 225,
+    cols: finalAction.cols || 3,
+    rows: finalAction.rows || 2
+  }) : /*#__PURE__*/React.createElement(XieXie, {
+    mood: mood,
+    size: 215,
+    sparkles: sparkles
+  })), /*#__PURE__*/React.createElement("div", {
+    key: statusText,
+    style: {
+      fontSize: 18,
+      fontWeight: 700,
+      color: T.ink,
+      textAlign: 'center',
+      letterSpacing: 0,
+      marginTop: 10,
+      animation: 'floatUp 0.3s ease'
+    }
+  }, statusText), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: T.sub,
+      textAlign: 'center',
+      lineHeight: 1.65,
+      maxWidth: 210,
+      marginTop: 4
+    }
+	  }, done ? finalAction.copy || copyPick.done : copyPick.process), done && /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: '100%',
+      marginTop: 24,
+      animation: 'floatUp 0.4s ease'
+    }
+	  }, /*#__PURE__*/React.createElement(Pill, {
+    label: "\u518D\u653E\u4E00\u4EF6",
+    onClick: onCompose,
+    bg: '#FFF7D8',
+    color: T.ink,
+    style: {
+      borderRadius: 14,
+      boxShadow: '3px 4px 0 rgba(28,28,30,0.10)'
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      marginTop: 8
+    }
+  }, /*#__PURE__*/React.createElement(Pill, {
+    label: "\u770B\u8BB0\u5F55",
+    onClick: onReport,
+    bg: '#FFFDF7',
+    color: T.ink,
+    style: {
+      flex: 1,
+      minHeight: 46,
+      padding: '11px 10px',
+      fontSize: 14,
+      borderRadius: 14,
+      boxShadow: '2px 3px 0 rgba(28,28,30,0.08)'
+    }
+  }), /*#__PURE__*/React.createElement(Pill, {
+    label: "\u56DE\u9996\u9875",
+    onClick: onDone,
+    bg: '#FFFDF7',
+    color: T.sub,
+    style: {
+      flex: 1,
+      minHeight: 46,
+      padding: '11px 10px',
+      fontSize: 14,
+      borderRadius: 14,
+      borderColor: 'rgba(28,28,30,0.18)',
+      boxShadow: 'none'
+    }
+  }))));
+}
+
+// ── REPORT SCREEN ──────────────────────────────────────────────────────────
+function ReportScreen({
+  onBack,
+  records = []
+}) {
+  const weekRecords = React.useMemo(() => getThisWeekRecords(records), [records]);
+  const totalThisWeek = weekRecords.length;
+  const days = React.useMemo(() => {
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    weekRecords.forEach(record => {
+      const date = new Date(record.createdAt);
+      if (!Number.isNaN(date.getTime())) counts[weekdayIndex(date)] += 1;
+    });
+    return ['一', '二', '三', '四', '五', '六', '日'].map((d, i) => ({
+      d,
+      n: counts[i]
+    }));
+  }, [weekRecords]);
+  const maxDayCount = Math.max(1, ...days.map(day => day.n));
+  const barThemes = [{
+    fill: 'rgba(214,229,202,0.78)',
+    border: 'rgba(91,139,89,0.44)',
+    text: '#2E6330'
+  }, {
+    fill: 'rgba(255,217,190,0.82)',
+    border: 'rgba(204,104,63,0.48)',
+    text: '#8A351F'
+  }, {
+    fill: 'rgba(218,229,246,0.82)',
+    border: 'rgba(88,128,177,0.50)',
+    text: '#284D77'
+  }, {
+    fill: 'rgba(222,242,204,0.86)',
+    border: 'rgba(79,144,74,0.52)',
+    text: '#245A27'
+  }, {
+    fill: 'rgba(255,226,198,0.74)',
+    border: 'rgba(205,117,67,0.38)',
+    text: '#8A3F21'
+  }, {
+    fill: 'rgba(226,234,248,0.74)',
+    border: 'rgba(94,132,178,0.38)',
+    text: '#2F557C'
+  }, {
+    fill: 'rgba(220,237,205,0.74)',
+    border: 'rgba(91,139,89,0.38)',
+    text: '#315E32'
+  }];
+  const reduceMotion = React.useMemo(() => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  const dataActions = React.useMemo(() => [{
+    id: 'record',
+    src: 'chars/data-record-aligned.png',
+    frames: [0, 1, 2, 3, 4, 5],
+    timing: [360, 280, 310, 400, 460, 760],
+    label: '记小本本',
+    message: ['这周你放下了 6 件烦心事。', '屑屑翻了翻小本本：都替你收好啦。']
+  }, {
+    id: 'observe',
+    src: 'chars/data-observe-aligned.png',
+    frames: [0, 1, 2, 3, 4, 5],
+    timing: [390, 300, 320, 420, 460, 780],
+    label: '认真看看',
+    message: ['这周你放下了 6 件烦心事。', '屑屑认真看过了，嗯，真的不容易。']
+  }, {
+    id: 'encourage',
+    src: 'chars/data-encourage-aligned.png',
+    frames: [0, 1, 2, 3, 4, 5],
+    timing: [370, 290, 320, 410, 480, 820],
+    label: '小小鼓励',
+    message: ['这周你放下了 6 件烦心事。', '给你盖一枚小小安心章：今天也辛苦啦。']
+  }], []);
+  const dataAction = React.useMemo(() => dataActions[Math.floor(Math.random() * dataActions.length)], [dataActions]);
+  const dataMessage = React.useMemo(() => {
+    if (totalThisWeek === 0) {
+      return ['这周还没有交给屑屑的烦心事。', '没关系，想写的时候再来。'];
+    }
+    if (totalThisWeek === 1) {
+      return ['这周你放下了 1 件烦心事。', '屑屑替你收好啦，先松一口气。'];
+    }
+    if (totalThisWeek >= 5) {
+      return [`这周你放下了 ${totalThisWeek} 件烦心事。`, '屑屑认真看过了，嗯，真的不容易。'];
+    }
+    return [`这周你放下了 ${totalThisWeek} 件烦心事。`, '每一件都算数，先放这里。'];
+  }, [totalThisWeek]);
+  const [dataSpriteStep, setDataSpriteStep] = React.useState(0);
+  React.useEffect(() => {
+    if (reduceMotion) return;
+    let stopped = false;
+    let frameTimer = null;
+    let replayTimer = null;
+    let startTimer = null;
+    const play = () => {
+      let step = 0;
+      const advance = () => {
+        if (stopped) return;
+        setDataSpriteStep(step);
+        const duration = dataAction.timing[step] || 360;
+        step += 1;
+        if (step < dataAction.frames.length) {
+          frameTimer = window.setTimeout(advance, duration);
+        } else {
+          replayTimer = window.setTimeout(play, 5200 + Math.round(Math.random() * 3600));
+        }
+      };
+      advance();
+    };
+    startTimer = window.setTimeout(play, 650);
+    return () => {
+      stopped = true;
+      window.clearTimeout(startTimer);
+      window.clearTimeout(frameTimer);
+      window.clearTimeout(replayTimer);
+    };
+  }, [dataAction, reduceMotion]);
+  const dataSpriteFrame = dataAction.frames[Math.min(dataSpriteStep, dataAction.frames.length - 1)];
+  const divider = margin => /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 1,
+      margin,
+      background: 'repeating-linear-gradient(90deg,rgba(92,73,50,0.24) 0 8px,transparent 8px 14px)'
+    }
+  });
+  const chart = /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'flex-end',
+      gap: 9,
+      height: 92,
+      padding: '0 2px 2px',
+      borderBottom: '2px solid rgba(92,73,50,0.18)'
+    }
+  }, days.map(({
+    d,
+    n
+  }, i) => {
+	    const c = barThemes[i];
+    return /*#__PURE__*/React.createElement("div", {
+      key: d,
+      style: {
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        gap: 6
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 10,
+        fontWeight: 700,
+	        color: n > 0 ? c.text : 'transparent',
+        fontVariantNumeric: 'tabular-nums'
+      }
+    }, n, "\u4EF6"), /*#__PURE__*/React.createElement("div", {
+      style: {
+	        width: n > 0 ? 20 : 13,
+	        borderRadius: '9px',
+	        background: n > 0 ? `linear-gradient(180deg,${c.fill},rgba(255,253,247,0.94))` : 'rgba(92,73,50,0.16)',
+	        height: n > 0 ? `${Math.max(14, n / maxDayCount * 62)}px` : '5px',
+	        border: n > 0 ? `3px solid ${c.border}` : 'none',
+	        transform: n > 0 ? `rotate(${i % 2 === 0 ? -0.6 : 0.6}deg)` : 'none'
+      }
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: T.hint,
+        fontWeight: 600
+      }
+    }, d));
+  }));
+	  const tear = /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 18,
+      display: 'flex',
+      gap: 6,
+      justifyContent: 'center'
+    }
+  }, Array.from({
+    length: 14
+  }).map((_, i) => /*#__PURE__*/React.createElement("span", {
+    key: i,
+    style: {
+      width: 9,
+      height: 9,
+      borderRadius: '50%',
+      background: 'rgba(248,239,225,0.96)',
+      border: '1px solid rgba(92,73,50,0.10)'
+	    }
+	  })));
+	  const reportGifSlot = /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      right: 4,
+      top: 70,
+      width: 184,
+      height: 198,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'visible',
+      pointerEvents: 'none'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      transform: 'translateY(8px)'
+    }
+  }, /*#__PURE__*/React.createElement(SpriteXieXie, {
+    key: dataAction.id,
+    src: dataAction.src,
+    frame: dataSpriteFrame,
+    size: 164,
+    cols: 3,
+    rows: 2
+  })));
+	  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: '100%',
+      background: 'transparent',
+      display: 'flex',
+      flexDirection: 'column',
+      overflowY: 'auto'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: '12px 24px 8px',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement(BackButton, {
+    onClick: onBack
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 20,
+      fontWeight: 850,
+      color: T.ink
+    }
+  }, "\u653E\u4E0B\u8BB0\u5F55")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      margin: '4px 24px 22px',
+      background: 'linear-gradient(180deg,rgba(255,253,247,0.84),rgba(255,247,232,0.68))',
+      border: '2px solid rgba(92,73,50,0.16)',
+      borderRadius: '12px 13px 10px 12px',
+      padding: '18px 16px 13px',
+      position: 'relative',
+      overflow: 'hidden',
+      boxShadow: '3px 5px 0 rgba(28,28,30,0.07)',
+      minHeight: 560
+    }
+	  }, reportGifSlot, /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: 'center',
+      fontSize: 13,
+      color: T.ink,
+      fontWeight: 700,
+      letterSpacing: 0,
+      marginBottom: 4
+    }
+	  }, /*#__PURE__*/React.createElement("div", null, "\u5C51\u5C51\u7EB8\u7BD3"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 3,
+      fontSize: 11,
+      color: T.sub,
+      fontWeight: 700
+    }
+  }, "\u653E\u4E0B\u5C0F\u7968")), divider('10px 0 15px'), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: T.sub,
+      fontWeight: 700,
+      letterSpacing: '0.04em',
+      marginBottom: 5
+    }
+	  }, "\u672C\u5468\u653E\u4E0B"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'flex-end',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 58,
+      fontWeight: 900,
+      color: T.ink,
+      letterSpacing: 0,
+      lineHeight: 0.95,
+      fontVariantNumeric: 'tabular-nums'
+    }
+	  }, totalThisWeek), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 20,
+      fontWeight: 700,
+      color: T.sub,
+      marginBottom: 6
+    }
+	  }, "\u4EF6")), /*#__PURE__*/React.createElement("div", {
+    style: {
+	      marginTop: 10,
+	      marginLeft: 2,
+	      width: 132,
+	      height: 58,
+	      border: '3px solid rgba(198,65,52,0.78)',
+	      borderRadius: '50%',
+	      color: 'rgba(184,55,44,0.92)',
+	      fontSize: 16,
+	      fontWeight: 850,
+	      textAlign: 'center',
+	      transform: 'rotate(-9deg)',
+	      display: 'flex',
+	      alignItems: 'center',
+	      justifyContent: 'center',
+	      position: 'relative',
+	      letterSpacing: 0,
+	      background: 'rgba(255,253,247,0.05)',
+	      boxShadow: '0 0 0 1px rgba(198,65,52,0.12) inset'
+	    }
+		  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      position: 'absolute',
+      inset: 6,
+      border: '1.6px solid rgba(198,65,52,0.42)',
+      borderRadius: '50%'
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      position: 'relative',
+      zIndex: 1
+    }
+  }, totalThisWeek > 0 ? "\u5DF2\u653E\u4E0B" : "\u7B49\u4F60\u6765")), divider('16px 0 14px'), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      fontWeight: 700,
+      color: T.ink,
+      marginBottom: 12
+    }
+  }, "\u4E00\u5468\u624B\u5199\u7EDF\u8BA1"), chart, divider('16px 0 14px'), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: T.hint,
+      fontWeight: 700,
+      letterSpacing: '0.06em',
+      marginBottom: 8
+    }
+	  }, "\u5C51\u5C51\u7559\u8A00"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 15,
+      color: T.ink,
+      lineHeight: 1.8,
+      fontWeight: 650
+    }
+	  }, dataMessage[0], /*#__PURE__*/React.createElement("br", null), dataMessage[1]), tear));
+}
+
+// ── APP ────────────────────────────────────────────────────────────────────
+// ── SPLASH SCREEN — intro animation ────────────────────────────────────────
+function SplashScreen({
+  onDone
+}) {
+  const introActions = React.useMemo(() => [{
+    id: 'welcome',
+    sheets: {
+      welcome: {
+        src: 'chars/welcome-entry-home-aligned.png',
+        cols: 3,
+        rows: 2
+      }
+    },
+    rowSounds: {
+      0: 'intro_fabric',
+      1: 'intro_bow'
+    },
+    sequence: [['welcome', 0, 0, 360], ['welcome', 0, 1, 430], ['welcome', 0, 2, 430], ['welcome', 1, 0, 620], ['welcome', 1, 1, 540], ['welcome', 1, 2, 1500]]
+  }, {
+    id: 'flag',
+    sheets: {
+      flag: {
+        src: 'chars/splash-flag-aligned.png',
+        cols: 4,
+        rows: 2
+      }
+    },
+    rowSounds: {
+      0: 'intro_fabric',
+      1: 'intro_bow'
+    },
+    sequence: [['flag', 0, 0, 340], ['flag', 0, 1, 390], ['flag', 0, 2, 420], ['flag', 0, 3, 420], ['flag', 1, 0, 560], ['flag', 1, 1, 390], ['flag', 1, 2, 420], ['flag', 1, 3, 1300]]
+  }, {
+    id: 'bowtie',
+    sheets: {
+      bowtie: {
+        src: 'chars/splash-bowtie-aligned.png',
+        cols: 4,
+        rows: 2
+      }
+    },
+    rowSounds: {
+      0: 'intro_fabric',
+      1: 'intro_bow'
+    },
+    sequence: [['bowtie', 0, 0, 420], ['bowtie', 0, 1, 360], ['bowtie', 0, 2, 380], ['bowtie', 0, 3, 430], ['bowtie', 1, 0, 440], ['bowtie', 1, 1, 460], ['bowtie', 1, 2, 460], ['bowtie', 1, 3, 1300]]
+  }, {
+    id: 'wizard',
+    sheets: {
+      wizard: {
+        src: 'chars/splash-wizard-aligned.png',
+        cols: 4,
+        rows: 2
+      }
+    },
+    rowSounds: {
+      0: 'intro_fabric',
+      1: 'intro_bow'
+    },
+    sequence: [['wizard', 0, 0, 380], ['wizard', 0, 1, 420], ['wizard', 0, 2, 420], ['wizard', 0, 3, 470], ['wizard', 1, 0, 560], ['wizard', 1, 1, 560], ['wizard', 1, 2, 520], ['wizard', 1, 3, 1350]]
+  }], []);
+  const introAction = React.useMemo(() => {
+    return introActions[Math.floor(Math.random() * introActions.length)];
+  }, [introActions]);
+  const firstFrame = introAction.sequence[0];
+  const [frame, setFrame] = React.useState({
+    sheet: firstFrame[0],
+    row: firstFrame[1],
+    col: firstFrame[2]
+  });
+  const [visible, setVisible] = React.useState(true);
+  const FRAME_SIZE = 244;
+  const SEQ = React.useRef(introAction.sequence);
+  React.useEffect(() => {
+    let idx = 0;
+    let timer = null;
+    let cancelled = false;
+    const rowSounds = introAction.rowSounds || {};
+    let lastRowSeen = -1;
+    const tick = () => {
+      if (cancelled) return;
+      if (idx >= SEQ.current.length) {
+        timer = setTimeout(() => {
+          setVisible(false);
+          timer = setTimeout(onDone, 520);
+        }, 520);
+        return;
+      }
+      const [sheet, r, c, dur] = SEQ.current[idx];
+      setFrame({
+        sheet,
+        row: r,
+        col: c
+      });
+      // play sound at the start of each row
+      const rowKey = `${sheet}-${r}`;
+      if (rowKey !== lastRowSeen) {
+        lastRowSeen = rowKey;
+        const snd = rowSounds[r];
+        if (snd && SFX[snd]) SFX[snd]();
+      }
+      idx++;
+      timer = setTimeout(tick, dur);
+    };
+    timer = setTimeout(tick, 360);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, []);
+  const activeSheet = introAction.sheets[frame.sheet];
+  const cropInset = 0;
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      inset: 0,
+      background: T.homeBg,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 100,
+      opacity: visible ? 1 : 0,
+      pointerEvents: visible ? 'auto' : 'none',
+      transition: 'opacity 0.55s ease-out'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 40,
+      fontWeight: 900,
+      letterSpacing: 0,
+      color: T.ink,
+      animation: 'floatUp 0.5s ease both'
+    }
+  }, "\u5C51\u5C51\u7EB8\u7BD3"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      color: T.sub,
+      marginBottom: 28,
+      fontWeight: 500,
+      animation: 'floatUp 0.6s 0.1s ease both'
+    }
+  }, "\u628A\u70E6\u5FC3\u4E8B\u5148\u653E\u4E00\u653E"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: FRAME_SIZE,
+      height: FRAME_SIZE - 8,
+      overflow: 'hidden',
+      flexShrink: 0,
+      filter: 'drop-shadow(0 12px 18px rgba(28,28,30,0.08))'
+    }
+  }, /*#__PURE__*/React.createElement("img", {
+    src: activeSheet.src,
+    alt: "\u5C51\u5C51\u767B\u573A\u52A8\u753B",
+    style: {
+      width: `${FRAME_SIZE * activeSheet.cols}px`,
+      height: `${FRAME_SIZE * activeSheet.rows}px`,
+      transform: `translate(${-frame.col * FRAME_SIZE - cropInset}px,${-frame.row * FRAME_SIZE - cropInset}px)`,
+      display: 'block',
+      userSelect: 'none',
+      pointerEvents: 'none'
+    }
+  })), /*#__PURE__*/React.createElement("button", {
+    onClick: () => {
+      setVisible(false);
+      setTimeout(onDone, 300);
+    },
+    "aria-label": "\u8DF3\u8FC7\u542F\u52A8\u52A8\u753B",
+    style: {
+      marginTop: 20,
+      background: '#FFFDF7',
+      border: `2px solid rgba(28,28,30,0.14)`,
+      borderRadius: 14,
+      minHeight: 44,
+      padding: '9px 18px',
+      fontSize: 13,
+      color: T.sub,
+      cursor: 'pointer',
+      touchAction: 'manipulation',
+      fontWeight: 600,
+      boxShadow: '2px 3px 0 rgba(28,28,30,0.08)'
+    }
+  }, "\u8DF3\u8FC7"));
+}
+function App() {
+  const [records, setRecords] = React.useState(readRecords);
+  const [screen, setScreen] = React.useState(() => hasSeenSplash() ? 'home' : 'splash');
+  const go = s => setScreen(s);
+  const weeklyCount = getThisWeekRecords(records).length;
+  const handleThrow = text => {
+    const clean = text.trim();
+    if (!clean) return;
+    setRecords(current => {
+      const next = [makeRecord(clean), ...current].slice(0, 200);
+      writeRecords(next);
+      return next;
+    });
+    go('process');
+  };
+  const finishSplash = () => {
+    markSplashSeen();
+    setScreen(current => current === 'splash' ? 'home' : current);
+  };
+  const screens = {
+    home: /*#__PURE__*/React.createElement(HomeScreen, {
+      onCompose: () => go('compose'),
+      onReport: () => go('report'),
+      weeklyCount: weeklyCount
+    }),
+    compose: /*#__PURE__*/React.createElement(ComposeScreen, {
+      onBack: () => go('home'),
+      onThrow: handleThrow
+    }),
+    process: /*#__PURE__*/React.createElement(ProcessScreen, {
+      onDone: () => go('home'),
+      onCompose: () => go('compose'),
+      onReport: () => go('report')
+    }),
+    report: /*#__PURE__*/React.createElement(ReportScreen, {
+      onBack: () => go('home'),
+      records: records
+    })
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: 0
+    }
+  }, /*#__PURE__*/React.createElement(IosFrame, {
+    frameBg: screen === 'home' || screen === 'splash' ? T.homeBg : T.paperBg
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: '100%',
+      height: '100%',
+      position: 'relative'
+    }
+  }, screen === 'splash' ? /*#__PURE__*/React.createElement(React.Fragment, null, screens.home, /*#__PURE__*/React.createElement(SplashScreen, {
+    onDone: finishSplash
+  })) : screens[screen])));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(/*#__PURE__*/React.createElement(App, null));
+
+</script>
+</body>
+</html>
